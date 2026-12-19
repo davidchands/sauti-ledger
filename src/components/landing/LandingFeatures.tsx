@@ -58,12 +58,12 @@ export function LandingFeatures({ content }: { content: LandingContent }) {
   }
 
   return (
-    <section id="features" className="py-20">
+    <section id="features" className="py-28">
       <div className="mx-auto w-full max-w-6xl px-6">
-        <p className="text-sm font-semibold text-[var(--landing-accent)]">
+        <p className="landing-eyebrow">
           {content.features.eyebrow}
         </p>
-        <h2 className="landing-display mt-2 max-w-xl text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+        <h2 className="landing-display mt-2 max-w-xl text-3xl font-medium tracking-[-0.025em] text-text sm:text-5xl">
           {content.features.title}
         </h2>
 

@@ -47,7 +47,7 @@ export function LandingExamples({ content }: { content: LandingContent }) {
   }
 
   return (
-    <section id="demo" className="bg-surface py-24">
+    <section id="demo" className="bg-surface py-28">
       <div className="mx-auto w-full max-w-6xl px-6">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -56,10 +56,10 @@ export function LandingExamples({ content }: { content: LandingContent }) {
           transition={{ duration: 0.5 }}
           className="mx-auto max-w-xl text-center"
         >
-          <p className="text-sm font-semibold text-[var(--landing-accent)]">
+          <p className="landing-eyebrow">
             {content.examples.eyebrow}
           </p>
-          <h2 className="landing-display mt-2 text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+          <h2 className="landing-display mt-2 text-3xl font-medium tracking-[-0.025em] text-text sm:text-5xl">
             {content.examples.title}
           </h2>
           <p className="mt-3 text-base text-text-muted">{content.examples.body}</p>
@@ -84,7 +84,7 @@ export function LandingExamples({ content }: { content: LandingContent }) {
                 aria-pressed={i === index}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   i === index
-                    ? 'border-[var(--landing-accent)] bg-[var(--landing-accent)] text-white'
+                    ? 'border-[var(--landing-ink)] bg-[var(--landing-ink)] text-[#fbf8f2]'
                     : 'border-border text-text-muted hover:border-[var(--landing-accent)]/40 hover:text-text'
                 }`}
               >
@@ -108,7 +108,7 @@ function DemoCard({
   t: (path: import('@/i18n/translations').TranslationPath) => string
 }) {
   return (
-    <div className="rounded-3xl border border-border bg-bg p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(0,0,0,0.12)] sm:p-8">
+    <div className="rounded-3xl border border-border bg-bg p-6 shadow-[0_1px_0_rgba(255,255,255,0.8)_inset,0_30px_60px_-30px_rgba(26,21,13,0.25)] sm:p-8">
       <div className="flex items-start gap-3">
         <span
           className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${

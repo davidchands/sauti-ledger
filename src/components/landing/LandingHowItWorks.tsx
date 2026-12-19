@@ -25,12 +25,12 @@ export function LandingHowItWorks({ content }: { content: LandingContent }) {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section id="how-it-works" className="bg-surface py-20">
+    <section id="how-it-works" className="bg-surface py-28">
       <div className="mx-auto w-full max-w-6xl px-6">
-        <p className="text-sm font-semibold text-[var(--landing-accent)]">
+        <p className="landing-eyebrow">
           {content.howItWorks.eyebrow}
         </p>
-        <h2 className="landing-display mt-2 max-w-xl text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+        <h2 className="landing-display mt-2 max-w-xl text-3xl font-medium tracking-[-0.025em] text-text sm:text-5xl">
           {content.howItWorks.title}
         </h2>
 
@@ -54,7 +54,7 @@ export function LandingHowItWorks({ content }: { content: LandingContent }) {
             const Icon = ICONS[index]
             return (
               <motion.div key={item.title} variants={step} className="relative">
-                <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--landing-accent)] text-white shadow-[0_8px_20px_-6px_rgba(194,121,13,0.45)]">
+                <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--landing-accent)] text-white shadow-[0_8px_20px_-8px_rgba(143,90,6,0.5)]">
                   <Icon size={20} aria-hidden="true" />
                 </div>
                 <p className="mt-4 text-base font-semibold text-text">{item.title}</p>

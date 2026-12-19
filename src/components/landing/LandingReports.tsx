@@ -21,7 +21,7 @@ export function LandingReports({ content }: { content: LandingContent }) {
   const [balanceQuestion, leakQuestion] = content.reports.questions
 
   return (
-    <section className="py-20">
+    <section className="py-28">
       <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 lg:grid-cols-2 lg:gap-8">
         <div className="order-2 flex justify-center lg:order-1 lg:justify-start">
           <PhoneMockup ariaLabel={content.reports.screenshotAlt} flip>
@@ -37,10 +37,10 @@ export function LandingReports({ content }: { content: LandingContent }) {
           className="order-1 lg:order-2"
         >
           <motion.div variants={row}>
-            <p className="text-sm font-semibold text-[var(--landing-accent)]">
+            <p className="landing-eyebrow">
               {content.reports.eyebrow}
             </p>
-            <h2 className="landing-display mt-2 text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+            <h2 className="landing-display mt-2 text-3xl font-medium tracking-[-0.025em] text-text sm:text-5xl">
               {content.reports.title}
             </h2>
             <p className="mt-4 max-w-md text-base text-text-muted">{content.reports.body}</p>

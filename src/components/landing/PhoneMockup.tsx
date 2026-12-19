@@ -59,18 +59,18 @@ export function PhoneMockup({ children, ariaLabel, flip }: PhoneMockupProps) {
           className="absolute -inset-14 -z-10 rounded-[6rem] bg-[radial-gradient(closest-side,var(--landing-accent-soft),transparent)]"
         />
 
-        <div className="relative rounded-[3.4rem] border-[10px] border-[#141221] bg-[#141221] p-2.5 shadow-[0_2px_0_rgba(255,255,255,0.08)_inset,0_55px_100px_-28px_rgba(20,18,31,0.6)]">
+        <div className="relative rounded-[3.4rem] border-[10px] border-[#3a362f] bg-[#0d0b08] p-2.5 shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_1px_0_rgba(255,255,255,0.25)_inset,0_60px_90px_-30px_rgba(26,21,13,0.55)]">
           <span
             aria-hidden="true"
-            className="absolute -right-[11px] top-36 h-[72px] w-[9px] rounded-r-sm bg-[#141221]"
+            className="absolute -right-[11px] top-36 h-[72px] w-[9px] rounded-r-sm bg-[#3a362f]"
           />
           <span
             aria-hidden="true"
-            className="absolute -left-[11px] top-28 h-10 w-[9px] rounded-l-sm bg-[#141221]"
+            className="absolute -left-[11px] top-28 h-10 w-[9px] rounded-l-sm bg-[#3a362f]"
           />
           <span
             aria-hidden="true"
-            className="absolute -left-[11px] top-40 h-10 w-[9px] rounded-l-sm bg-[#141221]"
+            className="absolute -left-[11px] top-40 h-10 w-[9px] rounded-l-sm bg-[#3a362f]"
           />
 
           <div className="relative overflow-hidden rounded-[2.75rem] bg-bg">
