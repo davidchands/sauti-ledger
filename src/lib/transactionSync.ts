@@ -43,7 +43,7 @@ export function toLocalTransaction(api: ApiTransaction, pending: boolean): Local
  * — surfacing sync conflicts to the user is future work, not silent data
  * loss (AGENTS.md § 9).
  */
-export async function syncOutbox(): Promise<{ syncedCount: number }> {
+async function replayOutbox(): Promise<{ syncedCount: number }> {
   const entries = await localDb.outbox.orderBy('createdAt').toArray()
   let syncedCount = 0
 
@@ -81,4 +81,19 @@ export async function syncOutbox(): Promise<{ syncedCount: number }> {
   }
 
   return { syncedCount }
+}
+
+let inFlight: Promise<{ syncedCount: number }> | null = null
+
+/**
+ * Flushes the outbox, one run at a time. App start and the 'online' event
+ * can both ask for a sync within moments of each other; two overlapping
+ * runs would each read the same queued create and post it twice, so a
+ * second caller joins the run already in progress instead.
+ */
+export function syncOutbox(): Promise<{ syncedCount: number }> {
+  inFlight ??= replayOutbox().finally(() => {
+    inFlight = null
+  })
+  return inFlight
 }
