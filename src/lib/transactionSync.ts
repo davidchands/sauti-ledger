@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient'
-import { isNetworkError } from './isNetworkError'
+import { isRetryableError } from './isNetworkError'
 import { localDb, type LocalTransaction } from './localDb'
 import type { CurrencyCode } from './currency'
 import type { TransactionCategory, TransactionType } from '@/types/transaction'
@@ -37,9 +37,9 @@ export function toLocalTransaction(api: ApiTransaction, pending: boolean): Local
 
 /**
  * Replays queued offline mutations against the real API, in order. Stops
- * on the first network failure (still offline — retry later, on the next
- * 'online' event). A genuine server rejection (ApiError) drops that one
- * outbox entry rather than retrying forever, but the local record stays
+ * on the first network failure or server outage (retry later, on the next
+ * 'online' event or app start). A genuine rejection of the data drops that
+ * one outbox entry rather than retrying forever, but the local record stays
  * — surfacing sync conflicts to the user is future work, not silent data
  * loss (AGENTS.md § 9).
  */
@@ -75,7 +75,7 @@ async function replayOutbox(): Promise<{ syncedCount: number }> {
       await localDb.outbox.delete(entry.id)
       syncedCount++
     } catch (error) {
-      if (isNetworkError(error)) break
+      if (isRetryableError(error)) break
       await localDb.outbox.delete(entry.id)
     }
   }

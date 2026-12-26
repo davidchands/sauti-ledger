@@ -107,4 +107,26 @@ test.describe('offline entries', () => {
     await expect(page.getByText('+ TSh 12,000').first()).toBeVisible()
     await expect.poll(() => savedOnServer(page, deviceId)).toEqual([[12000, 'TZS']])
   })
+
+  test('entries survive the server failing, both when saved and when synced', async ({ page }) => {
+    const serverDown = () =>
+      page.route('**/api/transactions**', (route) =>
+        route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+      )
+
+    await serverDown()
+    await saveEntry(page)
+
+    // Restart while the server is still failing: the queued entry has to
+    // outlive that attempt too.
+    const failedSync = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.status() === 503,
+    )
+    await page.reload()
+    await failedSync
+    await expect(page.getByText('+ TSh 10,000').first()).toBeVisible()
+
+    await reconnect(page)
+    await expect.poll(() => savedOnServer(page, deviceId)).toEqual([[10000, 'TZS']])
+  })
 })

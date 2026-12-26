@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiClient } from '@/lib/apiClient'
-import { isNetworkError } from '@/lib/isNetworkError'
+import { isNetworkError, isRetryableError } from '@/lib/isNetworkError'
 import { localDb, type LocalTransaction, type OutboxEntry } from '@/lib/localDb'
 import { toLocalTransaction, syncOutbox, type ApiTransaction } from '@/lib/transactionSync'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
@@ -31,9 +31,9 @@ function byNewestFirst(a: LocalTransaction, b: LocalTransaction): number {
  * Offline-first (AGENTS.md § 9): reads from the local Dexie cache first
  * (instant, works offline), reconciles with the server in the background,
  * and queues create/update/delete for later sync on a network failure
- * instead of ever discarding the user's transaction. The UI only ever
- * sees "pending" (saved locally, not yet synced) — never IndexedDB or
- * outbox internals (DESIGN.md § 21-22).
+ * or server outage instead of ever discarding the user's transaction. The
+ * UI only ever sees "pending" (saved locally, not yet synced) — never
+ * IndexedDB or outbox internals (DESIGN.md § 21-22).
  */
 export function useTransactions() {
   const [transactions, setTransactions] = useState<LocalTransaction[]>([])
@@ -149,7 +149,7 @@ export function useTransactions() {
         await reloadFromCache()
         return local
       } catch (error) {
-        if (isNetworkError(error)) {
+        if (isRetryableError(error)) {
           const entry: OutboxEntry = {
             id: crypto.randomUUID(),
             op: 'create',
@@ -196,7 +196,7 @@ export function useTransactions() {
         await reloadFromCache()
         return true
       } catch (error) {
-        if (isNetworkError(error)) {
+        if (isRetryableError(error)) {
           await localDb.outbox.put({
             id: crypto.randomUUID(),
             op: 'update',
@@ -234,7 +234,7 @@ export function useTransactions() {
         await apiClient.delete(`/transactions/${id}`)
         return true
       } catch (error) {
-        if (isNetworkError(error)) {
+        if (isRetryableError(error)) {
           await localDb.outbox.put({
             id: crypto.randomUUID(),
             op: 'delete',
