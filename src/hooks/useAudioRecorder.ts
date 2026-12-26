@@ -31,6 +31,12 @@ export function useAudioRecorder(onRecorded: (blob: Blob) => void) {
   const analyserRef = useRef<AnalyserNode | null>(null)
   const rafRef = useRef<number | null>(null)
   const startedAtRef = useRef(0)
+  // Bumped by every start and by every release/cancel, so a start still
+  // waiting on the microphone can tell the hold it belonged to is over.
+  const attemptRef = useRef(0)
+  const abandonPendingStart = useCallback(() => {
+    attemptRef.current++
+  }, [])
   const onRecordedRef = useRef(onRecorded)
   useEffect(() => {
     onRecordedRef.current = onRecorded
@@ -83,6 +89,7 @@ export function useAudioRecorder(onRecorded: (blob: Blob) => void) {
     // Already recording/requesting — a repeated key-repeat or double
     // pointerdown must not restart the pipeline mid-capture.
     if (recorderRef.current?.state === 'recording') return
+    const attempt = ++attemptRef.current
 
     setError(null)
     setPhase('requesting')
@@ -102,6 +109,13 @@ export function useAudioRecorder(onRecorded: (blob: Blob) => void) {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (attempt !== attemptRef.current) {
+        // Released while the permission prompt or the device was still
+        // pending — recording now would leave the mic on with nobody
+        // holding the button.
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
       streamRef.current = stream
 
       const audioContext = new AudioContext()
@@ -152,10 +166,14 @@ export function useAudioRecorder(onRecorded: (blob: Blob) => void) {
   const stop = useCallback(() => {
     if (recorderRef.current?.state === 'recording') {
       recorderRef.current.stop()
+      return
     }
-  }, [])
+    abandonPendingStart()
+    setPhase((current) => (current === 'requesting' ? 'idle' : current))
+  }, [abandonPendingStart])
 
   const cancel = useCallback(() => {
+    abandonPendingStart()
     stopMetering()
     if (recorderRef.current?.state === 'recording') {
       // Discard — don't let onstop fire onRecorded for this take.
@@ -165,16 +183,17 @@ export function useAudioRecorder(onRecorded: (blob: Blob) => void) {
     teardownStream()
     setDurationMs(0)
     setPhase('idle')
-  }, [stopMetering, teardownStream])
+  }, [abandonPendingStart, stopMetering, teardownStream])
 
   const reset = useCallback(() => setPhase('idle'), [])
 
   useEffect(() => {
     return () => {
+      abandonPendingStart()
       stopMetering()
       teardownStream()
     }
-  }, [stopMetering, teardownStream])
+  }, [abandonPendingStart, stopMetering, teardownStream])
 
   return { phase, error, durationMs, levels, start, stop, cancel, reset }
 }

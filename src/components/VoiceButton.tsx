@@ -87,7 +87,7 @@ export function VoiceButton({
             onPressStart()
           }}
           onPointerUp={onPressEnd}
-          onPointerLeave={isRecording ? onPressEnd : undefined}
+          onPointerLeave={isRecording || isRequesting ? onPressEnd : undefined}
           onPointerCancel={onPressEnd}
           aria-label={label}
           className={cn(

@@ -136,4 +136,38 @@ test.describe('voice transaction', () => {
     await expect(page.getByRole('button', { name: 'Speak' })).toBeVisible()
     await expect(page.getByText('No transactions yet.')).toBeVisible()
   })
+
+  test('releasing before the microphone is ready does not start a recording', async ({ page }) => {
+    // Stands in for a permission prompt that is answered after the release.
+    await page.evaluate(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        const stream = await original(constraints)
+        ;(window as unknown as { lastStream: MediaStream }).lastStream = stream
+        return stream
+      }
+    })
+
+    const micButton = page.getByRole('button', { name: 'Speak' })
+    const box = await micButton.boundingBox()
+    if (!box) throw new Error('mic button not found')
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.up()
+
+    // Once the microphone does arrive, it is switched straight off again.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { lastStream?: MediaStream }).lastStream
+            ?.getTracks()
+            .map((track) => track.readyState),
+        ),
+      )
+      .toEqual(['ended'])
+    await expect(page.getByText('Listening…')).toBeHidden()
+    await expect(micButton).toBeVisible()
+  })
 })
