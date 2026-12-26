@@ -164,12 +164,17 @@ function EditableAmount({
   onChange: (amount: number) => void
 }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(String(amount))
+  // A converted amount can carry a long fraction (20,000 TSh is 7.6923… USD),
+  // so the field starts from the same 2 decimals the user sees.
+  const shownAmount = round2(amount)
+  const [draft, setDraft] = useState(String(shownAmount))
   const inputRef = useRef<HTMLInputElement>(null)
 
   const commit = () => {
-    const parsed = Number(draft)
-    if (Number.isFinite(parsed) && parsed > 0) onChange(round2(parsed))
+    const parsed = round2(Number(draft))
+    // Leaving the field untouched must not save: converting the rounded
+    // figure back would quietly change the amount that was recorded.
+    if (Number.isFinite(parsed) && parsed > 0 && parsed !== shownAmount) onChange(parsed)
     setEditing(false)
   }
 
@@ -190,7 +195,7 @@ function EditableAmount({
         onKeyDown={(event) => {
           if (event.key === 'Enter') commit()
           if (event.key === 'Escape') {
-            setDraft(String(amount))
+            setDraft(String(shownAmount))
             setEditing(false)
           }
         }}
@@ -205,7 +210,7 @@ function EditableAmount({
     <button
       type="button"
       onClick={() => {
-        setDraft(String(amount))
+        setDraft(String(shownAmount))
         setEditing(true)
       }}
       className={`mt-2 block text-4xl font-semibold tabular-nums ${isIncome ? 'text-income' : 'text-expense'}`}

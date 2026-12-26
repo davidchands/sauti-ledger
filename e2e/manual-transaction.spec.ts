@@ -138,4 +138,29 @@ test.describe('manual transaction', () => {
     await calendar.getByRole('button', { name: 'Next month' }).click()
     await expect(calendar.getByRole('button', { name: '15', exact: true })).toBeDisabled()
   })
+
+  test('opening and leaving a converted amount does not change what was recorded', async ({
+    page,
+  }) => {
+    await mockExtract(page, {
+      type: 'INCOME',
+      amount: 20001,
+      category: 'Sales',
+      description: 'Untouched',
+    })
+    await createViaChat(page, 'Nimeuza untouched kwa 20001')
+    await waitForToastToClear(page)
+
+    // Viewed in dollars, the amount is a rounded conversion of the TSh original.
+    await page.getByRole('combobox', { name: 'Currency' }).first().selectOption('USD')
+    await page.getByText('Sales · Untouched').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: /^\+ \$/ }).click()
+    await expect(page.getByRole('spinbutton')).toHaveValue(/^\d+(\.\d{1,2})?$/)
+    await page.keyboard.press('Enter')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+
+    await page.getByRole('combobox', { name: 'Currency' }).first().selectOption('TZS')
+    await expect(page.getByText('+ TSh 20,001').first()).toBeVisible()
+  })
 })
