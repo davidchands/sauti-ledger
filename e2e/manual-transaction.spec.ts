@@ -128,4 +128,14 @@ test.describe('manual transaction', () => {
 
     await expect(page.getByText('No transactions yet.')).toBeVisible()
   })
+
+  test('days that have not happened yet cannot be picked in the calendar', async ({ page }) => {
+    await page.getByRole('button', { name: 'Choose a date' }).click()
+    const calendar = page.getByRole('dialog')
+    const today = String(new Date().getDate())
+    await expect(calendar.getByRole('button', { name: today, exact: true })).toBeEnabled()
+
+    await calendar.getByRole('button', { name: 'Next month' }).click()
+    await expect(calendar.getByRole('button', { name: '15', exact: true })).toBeDisabled()
+  })
 })

@@ -112,13 +112,17 @@ export function TransactionCalendar({
             const isToday = isSameDay(date, today)
             const isSelected = isSameDay(date, selected)
             const hasActivity = activeDays.has(dateKey(date))
+            // The server rejects entries dated in the future, so a day that
+            // hasn't happened yet can't be picked to record onto.
+            const isFuture = date > today
 
             return (
               <button
                 key={index}
                 type="button"
                 onClick={() => onSelect(date)}
-                className={`relative mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm ${
+                disabled={isFuture}
+                className={`relative mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm disabled:opacity-30 ${
                   isSelected
                     ? 'bg-text font-semibold text-bg'
                     : isToday
