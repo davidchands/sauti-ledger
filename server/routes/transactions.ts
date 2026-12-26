@@ -16,9 +16,21 @@ const categoryEnum = z.enum(['Sales', 'Inventory', 'Rent', 'Operational', 'Other
 const typeEnum = z.enum(['INCOME', 'EXPENSE'])
 const currencyEnum = z.enum(['TZS', 'USD', 'EUR'])
 
+// The largest values the Postgres `real` and `integer` columns can hold.
+// Anything bigger is the client's mistake (400), not a database error (500).
+const MAX_REAL = 3.4e38
+const MAX_INTEGER = 2_147_483_647
+
 // A plain number, up to 2 decimal places (cents) — never more precision
 // than that, whole floating-point noise from client input included.
-const amountSchema = z.number().positive().transform((v) => Math.round(v * 100) / 100)
+// Checked again after rounding: 0.001 is positive but would be saved as 0.
+const amountSchema = z
+  .number()
+  .max(MAX_REAL)
+  .transform((v) => Math.round(v * 100) / 100)
+  .pipe(z.number().positive())
+
+const quantitySchema = z.number().int().positive().max(MAX_INTEGER).nullable().optional()
 
 const createSchema = z.object({
   type: typeEnum,
@@ -30,7 +42,7 @@ const createSchema = z.object({
   currency: currencyEnum,
   category: categoryEnum,
   description: z.string().max(280).optional(),
-  quantity: z.number().int().positive().nullable().optional(),
+  quantity: quantitySchema,
   unit: z.string().max(40).nullable().optional(),
   // Voice-sourced transactions carry provenance (AI_SPEC.md); manual
   // entries omit these and default to MANUAL.
@@ -57,8 +69,18 @@ const updateSchema = z.object({
   amount: amountSchema.optional(),
   category: categoryEnum.optional(),
   description: z.string().max(280).optional(),
-  quantity: z.number().int().positive().nullable().optional(),
+  quantity: quantitySchema,
   unit: z.string().max(40).nullable().optional(),
+})
+
+// Ids are uuids, and Postgres throws on anything else. An id that can't
+// exist is simply not found.
+transactionsRouter.param('id', (_req, res, next, id) => {
+  if (!z.guid().safeParse(id).success) {
+    res.status(404).json({ error: 'Not found' })
+    return
+  }
+  next()
 })
 
 transactionsRouter.get('/', async (req, res) => {

@@ -214,7 +214,10 @@ var transactionsRouter = Router();
 var categoryEnum = z.enum(["Sales", "Inventory", "Rent", "Operational", "Other"]);
 var typeEnum = z.enum(["INCOME", "EXPENSE"]);
 var currencyEnum2 = z.enum(["TZS", "USD", "EUR"]);
-var amountSchema = z.number().positive().transform((v) => Math.round(v * 100) / 100);
+var MAX_REAL = 34e37;
+var MAX_INTEGER = 2147483647;
+var amountSchema = z.number().max(MAX_REAL).transform((v) => Math.round(v * 100) / 100).pipe(z.number().positive());
+var quantitySchema = z.number().int().positive().max(MAX_INTEGER).nullable().optional();
 var createSchema = z.object({
   type: typeEnum,
   amount: amountSchema,
@@ -225,7 +228,7 @@ var createSchema = z.object({
   currency: currencyEnum2,
   category: categoryEnum,
   description: z.string().max(280).optional(),
-  quantity: z.number().int().positive().nullable().optional(),
+  quantity: quantitySchema,
   unit: z.string().max(40).nullable().optional(),
   // Voice-sourced transactions carry provenance (AI_SPEC.md); manual
   // entries omit these and default to MANUAL.
@@ -247,8 +250,15 @@ var updateSchema = z.object({
   amount: amountSchema.optional(),
   category: categoryEnum.optional(),
   description: z.string().max(280).optional(),
-  quantity: z.number().int().positive().nullable().optional(),
+  quantity: quantitySchema,
   unit: z.string().max(40).nullable().optional()
+});
+transactionsRouter.param("id", (_req, res, next, id) => {
+  if (!z.guid().safeParse(id).success) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  next();
 });
 transactionsRouter.get("/", async (req, res) => {
   const { userId } = req;
