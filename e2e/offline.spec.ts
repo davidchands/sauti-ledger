@@ -11,6 +11,12 @@ async function goOffline(page: Page) {
   await page.route('**/api/transactions**', (route) => route.abort('internetdisconnected'))
 }
 
+/** Reloading is one of the two moments the app flushes its queue (the other is the browser's 'online' event). */
+async function reconnect(page: Page) {
+  await page.unroute('**/api/transactions**')
+  await page.reload()
+}
+
 async function saveEntry(page: Page) {
   await page.getByRole('button', { name: 'Or type instead' }).click()
   await page.getByPlaceholder('Type what happened…').fill('Nimeuza mchele kwa 10000')
@@ -84,5 +90,21 @@ test.describe('offline entries', () => {
     await page.waitForTimeout(800)
     expect(posts).toBe(1)
     expect(await savedOnServer(page, deviceId)).toEqual([[10000, 'TZS']])
+  })
+
+  test('an entry edited before it syncs still reaches the server', async ({ page }) => {
+    await goOffline(page)
+    await saveEntry(page)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden({ timeout: 6000 })
+
+    await page.getByText('Sales · Mchele').click()
+    await page.getByRole('dialog').getByRole('button', { name: '+ TSh 10,000' }).click()
+    await page.getByRole('spinbutton').fill('12000')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('TSh 12,000', { exact: true }).first()).toBeVisible()
+
+    await reconnect(page)
+    await expect(page.getByText('+ TSh 12,000').first()).toBeVisible()
+    await expect.poll(() => savedOnServer(page, deviceId)).toEqual([[12000, 'TZS']])
   })
 })

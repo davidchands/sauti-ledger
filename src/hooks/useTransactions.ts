@@ -181,7 +181,11 @@ export function useTransactions() {
       if (id.startsWith('temp-')) {
         const pendingCreate = await localDb.outbox.where('localId').equals(id).first()
         if (pendingCreate) {
-          await localDb.outbox.update(pendingCreate.id, { payload: { ...draft } })
+          // Merged, not replaced: the draft has no currency, date or
+          // provenance, and the server rejects a create without a currency.
+          await localDb.outbox.update(pendingCreate.id, {
+            payload: { ...pendingCreate.payload, ...draft },
+          })
         }
         return true
       }
